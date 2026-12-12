@@ -1,46 +1,265 @@
 version: 2
-
 models:
-  - name: stg_orders
-    description: "Modelo staging con órdenes normalizadas cargadas desde la fuente."
-    columns:
-      - name: order_id
-        description: "Identificador único de cada orden."
-        tests:
-          - unique
-          - not_null
-      - name: customer_id
-        description: "Identificador del cliente asociado a la orden."
-        tests:
-          - not_null
-      - name: status
-        description: "Estado actual de la orden."
-        tests:
-          - accepted_values:
-              arguments:
-                values: ["pending", "completed", "cancelled", "refunded"]
-      - name: order_amount
-        description: "Monto bruto de la orden."
-        tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                strictly: false
-          - dbt_expectations.expect_column_values_to_be_of_type:
-              arguments:
-                column_type: double
-
-  - name: fct_sales_summary
-    description: "Tabla agregada de ventas por fecha y categoría."
-    columns:
-      - name: sale_date
-        description: "Fecha de la operación."
-        tests:
-          - not_null
-      - name: net_revenue
-        description: "Ingreso neto calculado en el modelo."
-        tests:
-          - dbt_expectations.expect_column_values_to_be_between:
-              arguments:
-                min_value: 0
-                strictly: false
+- name: stg_airbyte__products
+  description: Productos de Airbyte con nombres y tipos normalizados. Una fila por producto.
+  columns:
+  - name: product_id
+    description: Clave del producto.
+    data_tests:
+    - unique
+    - not_null
+  - name: product_make
+    description: Marca.
+  - name: product_model
+    description: Modelo.
+  - name: product_year
+    description: Año del modelo.
+  - name: unit_price
+    description: Precio unitario.
+    data_tests:
+    - not_null
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
+  - name: created_at
+    description: Fecha de creación del registro.
+  - &id001
+    name: _airbyte_extracted_at
+    description: Fecha y hora en que Airbyte extrajo el registro.
+- name: stg_airbyte__users
+  description: Usuarios de Airbyte con texto y tipos normalizados. Una fila por usuario.
+  columns:
+  - name: user_id
+    description: Clave del usuario.
+    data_tests:
+    - unique
+    - not_null
+  - name: full_name
+    description: Nombre completo.
+    data_tests:
+    - not_null
+  - name: email
+    description: Correo en minúsculas.
+    data_tests:
+    - dbt_expectations.expect_column_values_to_match_regex:
+        arguments:
+          regex: ^[^@ ]+@[^@ ]+$
+  - name: age
+    description: Edad en años.
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
+          max_value: 120
+  - name: gender
+    description: Género declarado.
+  - name: occupation
+    description: Ocupación.
+  - name: academic_degree
+    description: Grado académico; 'No especificado' si viene vacío.
+    data_tests:
+    - not_null
+  - name: nationality
+    description: Nacionalidad.
+  - name: created_at
+    description: Fecha de creación del registro.
+  - *id001
+- name: stg_airbyte__purchases
+  description: Compras de Airbyte. Una fila por compra.
+  columns:
+  - name: purchase_id
+    description: Clave de la compra.
+    data_tests:
+    - unique
+    - not_null
+  - name: user_id
+    description: Usuario comprador.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('stg_airbyte__users')
+          field: user_id
+  - name: product_id
+    description: Producto comprado.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('stg_airbyte__products')
+          field: product_id
+  - name: purchased_at
+    description: Fecha y hora de compra; puede ser nula.
+  - name: returned_at
+    description: Fecha y hora de devolución; nula si no hubo.
+  - name: is_returned
+    description: Verdadero si existe fecha de devolución.
+    data_tests:
+    - not_null
+    - &id002
+      accepted_values:
+        arguments:
+          values:
+          - true
+          - false
+          quote: false
+  - *id001
+- name: int_purchases_enriched
+  description: Compras con datos de producto y usuario, y montos calculados. Modelo efímero.
+  columns:
+  - name: purchase_id
+    description: Clave de la compra.
+    data_tests:
+    - unique
+    - not_null
+  - name: user_id
+    description: Usuario comprador.
+  - name: product_id
+    description: Producto comprado.
+  - name: user_name
+    description: Nombre del usuario.
+  - name: academic_degree
+    description: Grado académico del usuario.
+  - name: product_make
+    description: Marca.
+  - name: product_model
+    description: Modelo.
+  - name: unit_price
+    description: Precio unitario del producto.
+  - name: quantity
+    description: Cantidad; fija en 1.
+  - name: gross_amount
+    description: Monto bruto.
+  - name: net_amount
+    description: 'Monto neto: 0 si hubo devolución; si no, el precio.'
+  - name: is_returned
+    description: Indica devolución.
+  - name: days_to_return
+    description: Días entre compra y devolución.
+  - name: purchase_date
+    description: Fecha de compra.
+  - name: purchased_at
+    description: Fecha y hora de compra.
+  - name: returned_at
+    description: Fecha y hora de devolución.
+- name: dim_products
+  description: Dimensión de productos.
+  columns:
+  - name: product_sk
+    description: Clave sustituta.
+    data_tests:
+    - unique
+    - not_null
+  - name: product_id
+    description: Clave natural del producto.
+    data_tests:
+    - unique
+    - not_null
+  - name: product_make
+    description: Marca.
+  - name: product_model
+    description: Modelo.
+  - name: product_year
+    description: Año del modelo.
+  - name: list_price
+    description: Precio de lista.
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
+  - name: created_at
+    description: Fecha de creación.
+- name: dim_users
+  description: Dimensión de usuarios.
+  columns:
+  - name: user_sk
+    description: Clave sustituta.
+    data_tests:
+    - unique
+    - not_null
+  - name: user_id
+    description: Clave natural del usuario.
+    data_tests:
+    - unique
+    - not_null
+  - name: full_name
+    description: Nombre completo.
+  - name: email
+    description: Correo.
+  - name: age
+    description: Edad.
+  - name: gender
+    description: Género.
+  - name: occupation
+    description: Ocupación.
+  - name: academic_degree
+    description: Grado académico.
+  - name: nationality
+    description: Nacionalidad.
+  - name: created_at
+    description: Fecha de creación.
+- name: fct_purchases
+  description: Tabla de hechos de compras. Una fila por compra. Incluye registros sin fecha de compra,
+    si los hay.
+  data_tests:
+  - dbt_expectations.expect_table_row_count_to_equal_other_table:
+      arguments:
+        compare_model: ref('stg_airbyte__purchases')
+  columns:
+  - name: purchase_id
+    description: Clave de la compra.
+    data_tests:
+    - unique
+    - not_null
+  - name: user_sk
+    description: Clave de dim_users.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_users')
+          field: user_sk
+  - name: product_sk
+    description: Clave de dim_products.
+    data_tests:
+    - not_null
+    - relationships:
+        arguments:
+          to: ref('dim_products')
+          field: product_sk
+  - name: purchase_date
+    description: Fecha de compra; puede ser nula.
+  - name: quantity
+    description: Cantidad.
+    data_tests:
+    - not_null
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 1
+  - name: unit_price
+    description: Precio unitario.
+  - name: gross_amount
+    description: Monto bruto.
+    data_tests:
+    - not_null
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
+  - name: net_amount
+    description: Monto neto tras devoluciones.
+    data_tests:
+    - not_null
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
+  - name: is_returned
+    description: Indica devolución.
+    data_tests:
+    - not_null
+    - *id002
+  - name: days_to_return
+    description: Días hasta la devolución; nulo si no aplica.
+    data_tests:
+    - dbt_expectations.expect_column_values_to_be_between:
+        arguments:
+          min_value: 0
