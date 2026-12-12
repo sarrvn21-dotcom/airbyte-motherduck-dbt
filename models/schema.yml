@@ -1,0 +1,46 @@
+version: 2
+
+models:
+  - name: stg_orders
+    description: "Modelo staging con órdenes normalizadas cargadas desde la fuente."
+    columns:
+      - name: order_id
+        description: "Identificador único de cada orden."
+        tests:
+          - unique
+          - not_null
+      - name: customer_id
+        description: "Identificador del cliente asociado a la orden."
+        tests:
+          - not_null
+      - name: status
+        description: "Estado actual de la orden."
+        tests:
+          - accepted_values:
+              arguments:
+                values: ["pending", "completed", "cancelled", "refunded"]
+      - name: order_amount
+        description: "Monto bruto de la orden."
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: false
+          - dbt_expectations.expect_column_values_to_be_of_type:
+              arguments:
+                column_type: double
+
+  - name: fct_sales_summary
+    description: "Tabla agregada de ventas por fecha y categoría."
+    columns:
+      - name: sale_date
+        description: "Fecha de la operación."
+        tests:
+          - not_null
+      - name: net_revenue
+        description: "Ingreso neto calculado en el modelo."
+        tests:
+          - dbt_expectations.expect_column_values_to_be_between:
+              arguments:
+                min_value: 0
+                strictly: false
