@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: airbyte_sample_data
+    description: "Datos extraídos desde Sample Data (Faker) vía Airbyte Cloud"
+    database: my_db
+    schema: main
+    tables:
+      - name: products
+        columns:
+          - name: id
+            tests: [unique, not_null]
+      - name: users
+        columns:
+          - name: id
+            tests: [unique, not_null]
+      - name: purchases
+        columns:
+          - name: id
+            tests: [unique, not_null]

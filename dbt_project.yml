@@ -1,0 +1,16 @@
+name: 'airbyte_motherduck_elt'
+version: '1.0.0'
+config-version: 2
+profile: 'airbyte_motherduck_profile'
+model-paths: ["models"]
+
+models:
+  airbyte_motherduck_elt:
+    staging:
+      +materialized: view
+      +schema: staging
+    intermediate:
+      +materialized: ephemeral
+    marts:
+      +materialized: table
+      +schema: marts
