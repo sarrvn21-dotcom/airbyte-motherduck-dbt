@@ -263,3 +263,46 @@ models:
     - dbt_expectations.expect_column_values_to_be_between:
         arguments:
           min_value: 0
+
+
+- name: dim_sessions
+  description: Dimensión de sesiones web y canales de adquisición (Fuente MySQL).
+  columns:
+    - name: session_sk
+      data_tests:
+        - unique
+        - not_null
+    - name: device_type
+      data_tests:
+        - dbt_expectations.expect_column_values_to_be_in_set:
+            arguments:
+              value_set: ["mobile", "desktop", "unknown"]
+
+- name: fct_orders
+  description: Tabla de hechos de órdenes e-commerce (Fuente MySQL).
+  data_tests:
+    - dbt_expectations.expect_table_row_count_to_be_between:
+        arguments:
+          min_value: 1
+  columns:
+    - name: order_id
+      data_tests:
+        - unique
+        - not_null
+    - name: session_sk
+      data_tests:
+        - relationships:
+            arguments:
+              to: ref("dim_sessions")
+              field: session_sk
+    - name: price_usd
+      data_tests:
+        - not_null
+        - dbt_expectations.expect_column_values_to_be_between:
+            arguments:
+              min_value: 0
+    - name: items_purchased
+      data_tests:
+        - dbt_expectations.expect_column_values_to_be_between:
+            arguments:
+              min_value: 1

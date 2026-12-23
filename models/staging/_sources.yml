@@ -1,31 +1,24 @@
 version: 2
+
 sources:
-- name: airbyte_sample_data
-  description: Datos extraídos desde Sample Data (Faker) vía Airbyte Cloud
-  database: my_db
-  schema: main
-  tables:
-  - name: products
-    columns:
-    - name: id
-      description: Identificador único en la fuente.
-      data_tests:
-      - unique
-      - not_null
-    description: Catálogo de productos. Tabla replicada por Airbyte.
-  - name: users
-    columns:
-    - name: id
-      description: Identificador único en la fuente.
-      data_tests:
-      - unique
-      - not_null
-    description: Usuarios. Tabla replicada por Airbyte.
-  - name: purchases
-    columns:
-    - name: id
-      description: Identificador único en la fuente.
-      data_tests:
-      - unique
-      - not_null
-    description: Compras y devoluciones. Tabla replicada por Airbyte.
+  - name: airbyte_sample_data
+    database: my_db
+    schema: main
+    description: Datos sintéticos de e-commerce replicados mediante Airbyte Cloud hacia MotherDuck.
+    tables:
+      - name: users
+        description: Tabla cruda de usuarios.
+      - name: products
+        description: Tabla cruda de productos.
+      - name: purchases
+        description: Tabla cruda de compras.
+
+  - name: mysql_ecommerce
+    database: my_db
+    schema: main
+    description: Base de datos transaccional e-commerce replicada desde MySQL via Airbyte Cloud.
+    tables:
+      - name: orders
+        description: Órdenes de compra registradas en MySQL.
+      - name: website_sessions
+        description: Sesiones web y atribución de marketing (UTM, dispositivo) desde MySQL.

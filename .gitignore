@@ -3,3 +3,8 @@ target/
 dbt_packages/
 logs/
 profiles.yml
+.env
+.venv/
+target/
+dbt_packages/
+logs/

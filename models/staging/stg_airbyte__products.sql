@@ -11,3 +11,4 @@ select
     cast(created_at as timestamp) as created_at,
     _airbyte_extracted_at
 from source
+where id is not null
